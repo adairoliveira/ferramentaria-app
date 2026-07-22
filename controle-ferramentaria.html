@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Ferramentaria — Fresas e Presets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F4F7F5;
+    --card:#FFFFFF;
+    --text:#1F2A24;
+    --text-muted:#5B6B62;
+    --primary:#1B5E3C;
+    --primary-hover:#164A30;
+    --success:#2E7D46;
+    --success-bg:#E9F6EE;
+    --error:#DC2626;
+    --error-bg:#FDECEC;
+    --warning:#B45309;
+    --warning-bg:#FEF3E2;
+    --border:#DCE3DE;
+    --sidebar-w:250px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- SHELL: SIDEBAR + TOPBAR ---------- */
+  .app-shell{display:flex;min-height:100vh;}
+
+  .sidebar{
+    width:var(--sidebar-w);flex-shrink:0;background:var(--primary);color:#fff;
+    display:flex;flex-direction:column;padding:24px 0 16px;position:fixed;top:0;bottom:0;left:0;
+    z-index:60;transition:transform .25s ease;overflow-y:auto;
+  }
+  .sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 22px 20px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:14px;}
+  .brand-icon{font-size:26px;line-height:1;}
+  .brand-logo{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fff;flex-shrink:0;box-shadow:0 0 0 2px rgba(255,255,255,.25);}
+  .brand-title{font-size:15px;font-weight:700;line-height:1.25;}
+  .brand-sub{font-size:11.5px;color:rgba(255,255,255,.68);margin-top:2px;line-height:1.3;}
+  .sidebar-nav{display:flex;flex-direction:column;gap:2px;padding:0 12px;flex:1;}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;padding:12px 12px;border-radius:8px;
+    background:none;border:none;color:rgba(255,255,255,.82);font-family:'Inter',sans-serif;
+    font-size:14px;font-weight:500;cursor:pointer;text-align:left;transition:.15s ease;
+    border-left:3px solid transparent;width:100%;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+  .nav-item.active{background:rgba(255,255,255,.16);color:#fff;font-weight:600;border-left-color:#fff;}
+  .nav-icon{font-size:17px;width:20px;text-align:center;flex-shrink:0;}
+  .sidebar-footer{padding:14px 20px 0;border-top:1px solid rgba(255,255,255,.15);margin-top:14px;}
+
+  .app-main{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh;min-width:0;}
+  .topbar{
+    position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:14px;padding:16px 28px;flex-wrap:wrap;
+  }
+  .hamburger{display:none;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text);padding:4px;}
+  .topbar-title{font-size:18px;font-weight:700;flex:1;min-width:120px;}
+  .topbar-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .content-scroll{padding:28px;flex:1;}
+
+  .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:50;}
+  .sidebar-overlay.show{display:block;}
+
+  @media(max-width:900px){
+    .sidebar{transform:translateX(-100%);box-shadow:0 0 24px rgba(0,0,0,.25);}
+    .sidebar.open{transform:translateX(0);}
+    .app-main{margin-left:0;}
+    .hamburger{display:block;}
+    .content-scroll{padding:18px 16px 60px;}
+    .topbar{padding:14px 16px;}
+  }
+
+  .badge-env{
+    display:inline-block;background:var(--warning-bg);color:var(--warning);
+    border:1px solid #F3D9AE;border-radius:8px;padding:8px 14px;font-size:13px;
+    margin-bottom:24px;line-height:1.5;width:100%;
+  }
+
+  .card{
+    background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);
+    padding:24px;margin-bottom:24px;border:1px solid var(--border);
+  }
+  .card h2{font-size:17px;font-weight:600;margin:0 0 16px;}
+
+  /* ---------- KPI CARDS ---------- */
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;
+  }
+  .kpi-card{
+    background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);
+    padding:20px;border:1px solid var(--border);display:flex;gap:14px;align-items:flex-start;
+  }
+  .kpi-icon{
+    width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;background:var(--success-bg);flex-shrink:0;
+  }
+  .kpi-card.alert .kpi-icon{background:var(--error-bg);}
+  .kpi-card.warn .kpi-icon{background:var(--warning-bg);}
+  .kpi-body{flex:1;min-width:0;}
+  .kpi-card .kpi-label{font-size:12.5px;font-weight:500;color:var(--text-muted);margin-bottom:4px;}
+  .kpi-card .kpi-value{font-size:28px;font-weight:700;color:var(--primary);line-height:1.2;}
+  .kpi-card.alert .kpi-value{color:var(--error);}
+  .kpi-card.warn .kpi-value{color:var(--warning);}
+  .kpi-card .kpi-sub{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+
+  /* ---------- DONUT CHART ---------- */
+  .donut-wrap{display:flex;align-items:center;gap:32px;flex-wrap:wrap;}
+  .donut{width:150px;height:150px;flex-shrink:0;}
+  .donut-legend{display:flex;flex-direction:column;gap:10px;font-size:13.5px;}
+  .legend-item{display:flex;align-items:center;gap:8px;}
+  .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+  /* ---------- BAR CHARTS ---------- */
+  .bars-list{display:flex;flex-direction:column;gap:14px;}
+  .bar-row{display:flex;align-items:center;gap:12px;}
+  .bar-label{width:130px;flex-shrink:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .bar-track{flex:1;height:10px;background:#EEF1EF;border-radius:999px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--primary);border-radius:999px;transition:.3s ease;}
+  .bar-value{width:32px;text-align:right;font-size:13px;font-weight:600;color:var(--text-muted);flex-shrink:0;}
+
+  form .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px;}
+  label{display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:var(--text-muted);}
+  input,select,textarea{
+    width:100%;border:1px solid var(--border);border-radius:8px;padding:12px 16px;
+    font-family:'Inter',sans-serif;font-size:14px;color:var(--text);background:#fff;
+    transition:.2s ease;
+  }
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);}
+  input.invalid,select.invalid{border-color:var(--error);}
+  .field-error{color:var(--error);font-size:12px;margin-top:4px;display:none;}
+  .field-error.show{display:block;}
+  textarea{resize:vertical;min-height:70px;}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border:none;border-radius:8px;
+    padding:12px 24px;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;
+    cursor:pointer;transition:.2s ease;
+  }
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-hover);}
+  .btn-secondary{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  .btn-secondary:hover{background:var(--success-bg);}
+  .btn-danger{background:#fff;color:var(--error);border:1px solid var(--error);}
+  .btn-danger:hover{background:var(--error-bg);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-sm{padding:10px 14px;font-size:13px;}
+  .btn-icon-only{padding:10px 12px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    background:#F3F4F6;text-align:left;padding:12px 14px;font-weight:600;
+    color:var(--text-muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em;
+    border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:hover{background:#FAFBFA;}
+  .table-scroll{overflow-x:auto;}
+
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+  .pill-disponivel{background:var(--success-bg);color:var(--success);}
+  .pill-em_uso{background:#E5EEFB;color:#1D4ED8;}
+  .pill-manutencao{background:var(--warning-bg);color:var(--warning);}
+  .pill-descarte{background:var(--error-bg);color:var(--error);}
+  .pill-atrasado{background:var(--error-bg);color:var(--error);}
+
+  .life-bar-wrap{width:100px;height:8px;background:#E5E7EB;border-radius:999px;overflow:hidden;}
+  .life-bar{height:100%;border-radius:999px;background:var(--success);transition:.2s ease;}
+  .life-bar.warn{background:var(--warning);}
+  .life-bar.crit{background:var(--error);}
+  .life-text{font-size:11px;color:var(--text-muted);margin-top:3px;}
+
+  .empty-state{text-align:center;padding:40px 20px;color:var(--text-muted);}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+  .search-input{max-width:280px;}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;background:var(--success);color:#fff;
+    padding:14px 20px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.15);
+    font-size:14px;font-weight:500;opacity:0;transform:translateY(10px);
+    transition:.25s ease;pointer-events:none;z-index:80;
+  }
+  .toast.error{background:var(--error);}
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:70;
+    align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:12px;max-width:520px;width:100%;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto;}
+  .modal h2{margin-top:0;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;}
+
+  .action-icons{display:flex;gap:8px;}
+  .icon-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:4px 6px;border-radius:6px;transition:.2s ease;}
+  .icon-btn:hover{background:#F3F4F6;}
+
+  .cloud-status{
+    display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;
+    font-size:12.5px;font-weight:600;background:rgba(255,255,255,.12);color:#fff;
+    border:1px solid rgba(255,255,255,.2);width:100%;justify-content:center;
+  }
+  .cloud-status.connected{background:rgba(255,255,255,.22);}
+  .cloud-status.error{background:rgba(220,38,38,.35);border-color:rgba(220,38,38,.5);}
+  /* variante usada dentro de cards claros (tela de Configuração) */
+  .cloud-status.on-light{background:var(--warning-bg);color:var(--warning);border-color:#F3D9AE;width:auto;}
+  .cloud-status.on-light.connected{background:var(--success-bg);color:var(--success);border-color:#B9E2C4;}
+  .cloud-status.on-light.error{background:var(--error-bg);color:var(--error);border-color:#F5C2C2;}
+
+  .steps-box{background:#F9FAF9;border:1px solid var(--border);border-radius:10px;padding:20px 24px;margin-bottom:20px;}
+  .steps-box ol{margin:0;padding-left:20px;}
+  .steps-box li{margin-bottom:12px;line-height:1.6;font-size:14px;}
+  .steps-box li:last-child{margin-bottom:0;}
+  .code-block{
+    background:#1F2A24;color:#E9F6EE;border-radius:8px;padding:16px 18px;font-family:monospace;
+    font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;position:relative;margin:10px 0;
+  }
+  .config-textarea{font-family:monospace;font-size:13px;min-height:140px;}
+
+  @media(max-width:768px){
+    table, thead, tbody, tr{display:block;}
+    thead{display:none;}
+    tbody tr{margin-bottom:12px;border:1px solid var(--border);border-radius:8px;padding:8px 4px;}
+    tbody td{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #F0F0F0;padding:10px 12px;}
+    tbody td::before{content:attr(data-label);font-weight:600;color:var(--text-muted);font-size:12px;}
+  }
+
+  @media print{
+    .sidebar, .topbar, .toolbar .btn, .no-print, form button, .action-icons{display:none !important;}
+    .app-main{margin-left:0 !important;}
+    body{background:#fff;color:#000;}
+    .card{box-shadow:none;border:1px solid #ccc;}
+    .screen{display:none !important;}
+    .screen.print-target{display:block !important;}
+  }
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#4A90E2;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#2E5C8A;stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="48" fill="url(#blueGrad)" stroke="white" stroke-width="2"/>
+        <path d="M 35 45 Q 45 35 50 45 Q 55 35 65 45" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <circle cx="50" cy="60" r="6" fill="white"/>
+      </svg>
+      <!-- img class="brand-logo" alt="Walbert Modelação e Ferramentaria" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAApeklEQVR42u2dd5hcxZW336q6t+NMTx6NxCgDAgmQwCSJbDIGDCbYGLPggMEm2MbYXnuXNU4bvnUO6/UavLC2MRgDNskIEEGBIIEkkFCWZqRRmBy6p7tv31D1/XG7WzNIBAu1MN6tR/VoNOq+XX1O1e/kU2K/iVMN79IQQiClBMB1XRzHwXU9lFKkUtWMaW5m/PjWcLa20tzcRENDA6nqauLxOLZtA+B5Hvl8nnQmQ19fH93dPXRs3UpHRzi7urtJpzMEQUAkYhOLxYhEIgBorTHmXSMB1rtHdIPjFMjnHaQUNDU1cdSR7+PwWbOYNfNQDjzwAPYbN47a2tp39HmDg4Ns276ddevWs/yVFSxbvpzVa9bS09OD1oZ4PEYsFgXEu8IMsa9OgBACpRSu65LNZhFCMnnSRI4/bg6nnnoKxxx1FGPHtuz2vSMJI4R4088Z+brS6Xr92LGjkxeXLGHevKdZuOg52to3Y4wmmUwSiUQIgmCfMaLiDJBSIoQg7zjksjmam5s45aQTufCC8znxhBNIpapHEU9rXSZgab6TYYwpz5HrKY10OsP8BQt44I8P8vSz8+nu7iGRTBCPxUat5z3HACEESkqy+TxO3mHagQfw4Usv5uKLPsTkSRPLrwuCYLeEqeQYSVilVPn3be2b+cN993PP7//A2nXricVjJONxggpCU0UYYFlWccdnmTFjOp/6xMf58CUXUV1dPQpS9iXR34oZIyErk8lwz733cduv/pvXXltFIpkkHovh+/5fNwOUUgRBwODQEJMnTeK6z1zDFZdfRjKZLO92ISRSvrtEf6OhtcEYXT4V2WyWX//2d/zs57+grb2d2pqa8nf8q2OAZVmk0xkiEZuPX3UlN33+BpoaG8uE/2vY7X/pqSgxoqe3l+//8Cf89x134roeqVT1XjsN75gBUkqMMQwMDHLcnGP51je+ztFHHfmeJPxbMWLxkpe45evfYNFzL1BXV4sQ4h0L6XfEAMuyyOVyANz0+Rv54k2fx7as9zzh34wRnu/zve//kO//8McAJBKJd3Qa9pgBlmUxMDDAlClT+PEPvscJx88pC9g30r/f62Pkd1uw8Dlu/MIX2bRpE3V1dXvMhL+YUiWDqre3j9NPO5W5jz7ICcfPwff9smbztzpKcOv7PiccP4e5jz7I6aedSm9vH0qpPTrx8i8lvhCCvr4+rvvsNfz+d7+huamJIAiwLGufQY4GzOvmzh92CyJ71b6xijDb3NTE73/3G6777DX09fXtkeGoUrX1t/4l3B8eHuabt/4Tt3zt78v4ONKYqRgOYxBoDKZIbBOywhgwhkAIQJRfKYQBBKb42yL59uppKNkPp592KolEgsefeBLbtsu02msMkEKgjSGXy/HjH3yPa67+ZFGnF/sEcgwQmJCAUsgRbgpZnlIIhIBwA+pwz5d3o0Cw909nabdrrZkz+1j2GzeOhx5+BMuykEK8rXNnvZ0PMUXi/+zHP+Syj1yK7/tYlrVPCI8xCAGWMIBkuBCQcVwGXY1T8HCDcBfGI5KqaIT6uE1NzCqT2xgzghGVczL6vs8VH/solmVx3Y2fJ5lIlGn3jhkwlMnwkx9+f98S32iEkCAEg27Ahu4M7d1pOjMeWVcTBBptQAsZ7nChsQUkLGhKRTlwTA0HtqSotiWg0UaGJ6RCDLEsC9/3uewjl+L5Pjd8/iZqUqm3ZMCbQpBSir7+fr5xyz9w7TVXV5T4Jaw2xR0vhGSo4PHcuh3MfXUby7ek6c44OJ5GG4MwBoFBGo00GmEMWhvynqYnXWDtjjRrt/XhaU1TbZKIFBBoELJiB0JKie/7HD5rJlHb5pHH5lKVTL4pE96QAZZl0dfXx2ev+TRfv+Uf8P1gj1WttwU1GDABQih8BEs27uDhxetZuS1D3hdIESCMwWgf7fsEwa5TBz5GBwijsUzAoCNYvWOI9h091FVFaahOFHUoKqaxCSEIAs1xx81mcGCQ+QsWUlVV9YYW824NMaUUQ0NDnHzSifzhnrvKVm3F1ExDSDilGMh7PPzialZsHUBYMSwpkcZH/8WPlCg0QhgcH6SE0w5t5bQZE0D7GGkhKgafpmw9X/zhj/LMs/OpqanZrRNvFwZIKSkUCjQ1NfLkY4/S0jKmYtbtTtgJ8b5jIMNd85axLe0Ti1oIrUNtU4jXKfqvVy93s7Mw6BCkkCLc94GTZ86MSVw4exqWCTBCjVBO3+qJe2Y1d3Z2cdpZ59DT00s0Gt3lJOwWggpOgTt/9UsOOWQGQRBUQM/XaATCAEYjpGRz9yC/fPQFujIuESXwPS+EFh3gBwFBoDGBhy7+rAMPHfjoIMAEGhME4dQ+Rvv42ifQBh0EaN/FBAFKGNZ19OK4BaZPbEGXwpeAEWavqqohFAWkUtVMP/hg7r773nISwRsywLIs+vsH+OIXbuTKv/tYhTUeUSS+YPtgjl/+8Wm6MgWEFASeExIuCMpE1oGPHxSJqg1Ga4IgwPVdHDdP3nHJFwrkCy6O6+J7Htr30SZAExBoH7w8KMmazT0g4eDWZjA+Rgoke/+El4TylCmTKRQKzHvqmV3kQRmCpJTkcjlmTJ/O3EcfxI5EisZNhYSuCSEl62l+9Pu5rN8xSCQax5gAgd7NXhQgFEYHeJ5LEIBtSaoTEWprqkkl4kQjUQwGt+CScTwGMxmGs3kKjo+vFNGIJKYk2gh8N8fV553EsQdNwtcBllQVkwfaGDzX5cxzzue1VatIJBJlJlgjXwjwL9/5JrFYjKBoZldyCCG57+kXWdnWSVUijnZyGARGmFFIL4TA90PCV8VsDtqviRmTWpgwdgw1yRh+wWEoPUz/4CBCWCSTtUQshVGCnGcYynls7uxl9ZZOegfTxCwLqSL8Zu4CWsfU0VpXgzYGKSpkLRtDLBbjX77zTc6/8OJRaqlV0nr6+/v55MevYs7sYyuE+yN2RVFALd+0lScXv4ptxfBcd6fpXsJmqdA6oOA4tDSkmHPkARw9Y38mjG2itLp8wWXV2k5eeGU1819YzNIVa9jRM0jUloxpbqS5voHJ48cx69DpnH7YFHI+LN/YwebOXgbTPg88/iKfvfSMvS6ER+G8lARBwJzZx/Kxj17G7f99B/X19aE7p3XS/sb3faqrq3h23hO0tIzBFP0/lbRyXW349m1/YM3WHmKRKEaPFtJCSfKOR1VEcvrsmZw1eyYNVYkSB9FGhKgkRovOHX0DLHzhZX73p8d5fNFLFHxN3DLowKO5vp4jDz+Mk447hqr6Zpav38Kazdv56scv4MQZk9HaVCxerY1BAJ2dXZx06ulkMsNYloWqa2i6dXBwkC998SbOOP3UMPJTQQdb+CUlC19dx4MLlhKxI2jfQxuN1kEoNIVgOJNlWmsD13/4bN5/xMEkInaYTYHBlJ1vAkEokE0RU6uTCWYcOIUPn3c6Mw+awqb2djr7B6murSfveqxet4H5ixYz0NPLqcccypgxtTy3+BVmH3EIiYhVtMQrA0Vaa1KpFJ7nM/fxJ6iqqkI0j5tgxoxpZsHTT5JKpSpqJZaFEvCNX9zDy+s7qIpGip7OohooBIVcltOOOZRPfOhMqqJ2eFRfF+IUb+TxL+X8SFBCMZgZ5ls/uo3bfncv8WQNQtgY45PNpolFYnz6skuYfthBNNRWc8bRM0GIip3+Evan02lOOOU0urq6UUaoW7/4+Rs5+eSTKhhO1KFwLT6/bUcvv3/kKQwyVCe1xugAbcDJDvGh9x/LtZecRcRS4ZqUCnd8kfBi90ptOEsuchHibiIW48wTjyVqx3l64XMISyGAhB0jEDbPvvAi2s1z7ukn09KQwhiNEfJtmHp7fgri8ThO3uGxx59AHTDtoFu/++//WnafVsxHQhg4QUieWvwqC5etxLLs0KDSAUYYcpkMHzzlGK6+6EwYmby1Z1ZGOWiitea4o2YSSySZt3AxkViiKBwFiWQVq9asZ+36TZx64hxSyThGFz2xFfIVAUyZOoU/PfQw6oYbbrz1nLPPqmg8VxejV2nHsHJDF88vX876rd1ELIEOPBCCfCbD7FkH8YUrL0IaH4TaK+spbSqjPWYfcRhdfUO8vHwl8WSyqPIqktU1rGvbwqq1Gznn1BOJWsX9XyFZYIyhuqqK/v5+1J133nFrqrq6ors/ZK7ikUUb6ezLsmnjKrb3DKEwEGicQkBDVZRbrv47apNxtNm7kTYhBJowFnDM4Ycxb9FiugazRKN2OXJVVV3F6g1byAxnOfPEY/ZJdseUKZOR41tb9zrxTSl2G2qMSCHpGsjx5PPtWBFJV18aAh9d8PADjZMd4pIPnMa4hjoCHVTki0spCYC6VJLPX/0xMAZLKpRSSMvCIKhraOC3f3qcB59+PkxB1GFoU1fgFAghGN/aiqxM1u+IGKwwIODBZ9fSO+wQkzDsZNF+AU/7pLNZpo5v5uyTjsaYYI8x/+3IhNCw8zn3/XM49ohDyXsBMhJDKhspFUpJVDTBD355F32ZbKgNlQ0UUxlkqAjOsTNYLYRg8/YhFq7oQUVt/EKA5+YJfBdfexTyw5xx4myqopEwJlAxL71AFY3AqKW49APvx0iFtKNYSqGsCFIqqqpTrO3o4XcPPVWUHUHlViQElQE5M3rHPL54E9msizAGNzAoA74X4Dp56uMRTjhyVnFFqnjcTWWWhEHI0CX8/mNmMmFMIzrQ2JZEWDaWUggB0WQ1f5z7DP2ZLFJZRddIZdhQEQYYocuCtGcoz5LVO4jaGt8tYJQiEbEJCh654RyTJ4xj/JjGInFU8WuKikBQybFnjGFsYx2HHbw/nq9RVgShLISyEUKRiMfZtL2PZ15aGSrQWldkU1SMASDQRex8Zf02ugayCCVwvQIFL6C+rhbPd/F8nymTJ6CkQGvzhkbW3mZESe4dNn0aUllIO4Jl2Ug7grJtbMtC2HGefuGVolNQvLdOgDACJUIGLF/bhTYCow060GSGC0yaMJFABwgME1rGjHSA7tMxZXwL0YiNUFGUUihlo5SNkBbxeILVG7bQPRQWFGrzHjoBBoMQikzeY2PHIJY0mMBDSsnWzgGmTpxELBL6fRLxJBVCnbcEpDH1KRLxGEZaWEqF2lCRAZFonO6hPOu37Bjlx3lPMEAX/Sg7ejP0DqWxRRhetJWko7Of5jHjmNC6H17BRxWh6l2gP8lijbCUEmXZ5ROglI1l2/hG0Latt0JqQSVlQHG1Xf1D5J0CGEGgNQrN4HCOHQMOZ5xwLNlcHsctvGsQZCkLZUWxlURYUaRllaeyLKSSbO8drOgaZCW32HDGwfd1MYASZjhELMmipes59bjZjGmspW1HT1En3vcMcP0ApIW07KJFPGIqhWVHGUxnK3pCK5TyEEJQwfMxOgy0GAKMEdi2xbpNnXRnFVdedDaLX107yku4T0ZRrc/m8rgaLCsSZmiMILOUEqVsHC+EyErFCCQVxCDLVmGEywRlt7DWAZaw+f1ji7nswvOIKsXWzu7QYbbPcCj8nO7+NH4Q1jdIKRFSjJgglL0zNm7egxCUjIVWpNEGExhMoNG+jx1VrFnfwYurd3DN332IJctWMFIQ7Cs2bNoRClglJUKGTChNS0AgJKmEXVQs3kMMKJ3W5rpqoirA9z209svTD/JEonHu/MOz1DWP49CD98cpePus2EOI0DO6vn0HdiQKMrSCpbTKU6gISgia64q9LIx+L52AcIxrqiEVVxRchyDw8H0X33fRboDGZXi4wPdum8uYseOIRiy0DkKXRCUZUEx/39w9xIbOQSKxOEKYEHaULE+jFLatmDSuqaJKgqwUAAVGU5dKMHn8GAr5XJizWUw39LWHKLioiMW6Tdv4158+QMEPAyA6MCP2qnlnW33Ec8JSMkMQGFzX56XXNtCXdbHtsJwoLH1SSKFQQmGMJJWIMXVCy3tPDQ0Favjz7MOmoj0XP3DRnof2ArTv4QUBfsEhFrF5dska/vlnfyRf0EglimncpYI7s8dsKL3bGIEu1rQtWPIaO/rSPLNsExErgiVASBslLZS0kFJhWQo/MEzdr4mJY+qKjkL5XoIggRIC0Bx/5IG0NtWSdzx8CmhdQPtBuajC81xiiQhPLFrB1757F539GZRSxUzn0Am2JyzQpSpJHfr0laW4/7HFbOrYSvvAMCs39VAVjwGh0FVSoCRh+ouyETpgzqwDsIuBfYN4b8kAKUAHhtqqGB88/X24w+kiBLjFjGevPH3XI5oUPLd8LZ/7x9t5dvFrCKUQUmACDXvSnESDDjRSCqRS/O7Rhfzinj9zwnFHc9+8pdhKYKQVVm5IVf5bqLAGuKUuwalHHBBCmJAVk0uVE8IGkApjNOefcSSHHthKZiiHMRrfL+D7HsGIqfOGaMSmvaebr/zbb/nmT+9lS1cfUkmkCk+TDor2hCliOjtLhrUJsy+0DtA6QEqBUpLt/Rm+8/P7+fp3f8vHLzmFNZt7Wba+i1hVHIrMkUohpAJloSwb1/U487iZjK2rChUDIRAV0oKEqXBztFKq3+r27Vz31f9guBBg2wIdGKQox6nAyCLWgjGCfC5LU0MVp845jLNPPopDD5q0m3ClKeVP7/K5Xb2D/PmpF/nDEy+xZsM2zj35CK684jy+dfvDZI2NXSz73gmaAiVg2A+Y0pjke589n1QiUnErveIMgCIUKMlTz73CV79zG8aOoawQXooJI6MOoyCEDicIe81VxSPMnDaJYw6fxqzpk2ltaaC6uopIMa3EdX1y2WF6+4dZt7mTl19dy/NL19LZk0ZrzeTWJr755Sv42dxVrN/eTb2K4gqDGWleCYExIH2Pb33iVGYdOL5iKev7nAGGsLpRSps/Pf4C//zD/8EzCjsWxwT+6/Zi8T3FVEQlJDoIyBXCkqVYzKKmuor6miqi0QhCCtyCy1DGIZ0eJpd3CTTEqhJoL09t0uYfv3wt81Z28tLKdpLVNn6gECLAIMGAlAJjNPmCx+cuOJZzZ09Dax8pK18PvY8YoBFGhtisFM++uJJvfu92tvYMUlWdCtMQtR7hchSh7CvpPwKUACMkWkMQhOVJpbCnFKERJZVFRIJSkqGhNGPHNHDDNZeztGOIRa9tozapCAILIwOkDgtBlBS4vkb7AZ8+53AuOH560XVOKJj/FhgwCo50gJSK9q3d/MuP/4ennn8Fy46SjEbQwg8tflOqkpFF2QAlVUgIylnUYoTFpYXAwuB5HulsluOOnMEFl17C869tZmV7L8lkHF/7odpJgERipCDrBNTHBZ8852hOO3xScX2SfRUi2ucMAMoVOAFw/8NPccfdD7Nq4w5sZROP2UglKWUjCBOWqupRybIGIYIQn4VCGEHBLZDNO7SMaeLCc06m9eCDeXrJRroHXSJJCUGYbyqEQhuB57mIwGPG1FY+cdYs9m+pIdC6YnVxf1UMCBOlwyJqhCKTzfPQE/N56NFFvLJ2E5lcDoXEtm2UbaGkKmtM4Sky+AYCz8d1C0gkk8Y3c/Zpczj8fUewckeW+a9uQVgQsSU6kGgUfuARuAUiSjJhXAPnHTWJ98+cHJaUVrgw5a+KASXlMayQ18UdD77WvLa2jZeXr2bpilWs37iFrr40meF8WKRRlAeRSJRkMk5zfYqZM6Zw7JGzGDdxMht7svz5pTZ6B7PEY3ECHZa3AkSloqU2yvQJNRw9fSKHTGkhpsK+PmFJlqm0b/Kv6ASUmiqNsBXCpnijsTfruHR199HT20c2FzIhFouRrKqiob6WxroU3Zkci17bysJXt9A5mCMRjxG1FLGooCYepzmVZOJ+NRzQUsOklnpSMWunalDOgH73mgu+Swx4MyGtS0mrb+0AM4au/iGGCgG2FcVSYScUKQXxqKIqFsEWuz6fcn3Zuz/elAFa73QJj0xhL/9+RD3VyAbZu752dLDm9UJu52vMqPeW4MEU25KNXqoAKbCKrfB3t4vDoj+DMTL0+YuRnbNMeUFSiF3W+UaBplJqo3nLfFHzttL+/+pOwN5wQfk6QBUrKSvlWtlbw3qjr+H7ARvadxCIAOML9htTT11tEs83tG3eged7JJNJJrU2gjFs7RoinU4jhCERSzCxdQyB0bS1b8cPQn+652vGNlfTUFeNNmEXE9fz2LSlJ5QDQUBLUy0N9VWAGrUex3Fp6+hBCjN6v4uipW0MllC0tjYTj0bA+LRvGSDv5MImeoBAFu0Lg8QQBIJYPMLEcfVs3NKH77thbZgRIDTlHi1GEIkoJoxrxLZttnf1kR7MhpGzMtvFKL9SEATU1VUxtrn+TZm2ywkwBgQBnq+56KNfYeX6rbj5gBuuuZCv3PQxlixbzUc/8W2CQDN+fCMP3fPvpKpiXHTlLby8bC2eG3DVZefw7X/6BM+/vIIrr/42yo6jpCSdyXL6ybO4/WdfQ+sAJRVbtndz3iVfIu9KhocGuOUrV/GZT15QthVKxdMrVrfxoY9+FSltjJAEhPlGGFEsSbWQ2tDckuTfvnEjs993EB+87O9Z/uom4sk4gSnVEoeeVSkl2WGX9x05hV//5y184OIvsW37AJGoQhsbUerSKA0YiRQ+rWMa+Y8f3cwfHn6GH//k/nK1uzGaYusXhFFIZTE4NMgnrzidb//jtQSBh5L2bhFL7g7nAm2wbZvDj5hBOhPgCouXV24AYNmKtfQO9SFsm03t2+nYup1s1mH9hjYCIXBNwJw5hyCE4J67n6J3yCOvDZlcAWVHmDd/CSte24SSqqwNub5HwXdxPEMQ6Dd0Z3i+wfE1Bd8JfTV4KOERuD5OwcHFZ/nKNn7409+AAD8IcHxwfJeCH6CFD8Yr1ioHGHwEAUYrXM+Erws8nEKWbDbNcC7D4GA/2byLExieX7qef/v+b3CymqyTJZcfIFdI4/gBBc+l4PvknDx5J002P4jjuuW1v5G4sF5/PHZ20IE5sw/h57fdi5BR1m1qw/d9lq/YVPRiegwNZVi9ug2JTWdXBiuiaKlNcPwxB7Ojs59H5z1HLArCGyZq2RQ8j4FBh9/d+yiHzbi+7Pk0fgC+RmtnNzmKxeOtJX5QwJKGzNAA//xP13HJhaegfcPWHX1c/sl/Ip3LYckYQwNDZWPP4JDL+JwwZxb/9dOvoj0NSIzUoMP+osJ4aO0iCcgOOnzw7Dl88cYrCLRmID3M52/+Ljt6B6lJxVm+cgNfvOFyzjvrSKJ2lOeXvcbXv3E78WSC/PAwX//qpznumBnkHYfmMQ0Yo8NTuxuRHcLmLti0s0vKEYdNp7khxY7eNL2dXSxfsY41a9ZhjEc+N0TBy/LyihW4xmM414/tRTjhyAOpSaX4xR130tG1hUQ0xdQJEzn77Dn867//N9FknAceepLrr7uc/Zrq0NrgeQU8L8B1cwTafSOphOtny0V89z88j2WvrgJjGM66DOey+L6DpTTXXnMJCHC8DK6bI2pF2NS2le/+4E6MDgCJUJAfznPl5edxyPT9cQt5PM+l4DhEIoKWMTUE2kdFJNrk8b0CjuNw0PEHMn3ahPK60rksjpvBiiocN820g8Zx2CFTRyy8VHNsRqQs7IydW0uXLeeIw2eVjRJRrCLROqCpvppDZoxnw8PzEQmb+x+cR3vbZpJROHLmAfz5iQW8tPQ1enoGMIGL4+Y4+cTDCbTmrrvuIyoEQ/2dnHLcuXzh2o/w85/cieMO07ahi/vu/zM3XvNRdODjemk8V+O7WXyvQBAE5f5q5Qt8tCZw8mjpI5Xh8SefgUyujJtVTfXEknG06/PKK69y/tknYPwCbn6YWHWCtRvWsXzhglKoDpQNQQ8HTG1l1syDcZ00BaefaCzKAw8+zp8fewpjIO84+Fqjgf3GNvKdWz4XNhtxC9h2FGc4h+cO47kSz82Sz+bQxWZSYTtnuQvhS7Reumw51i9v+xU//9mPR+vXohRPVZwwZxb33PsA8Xgdd9/9ezq70xx8wASuuvwDPDnvcV55ZSVrVq3GEh5CFjj7tON44skFrFz+CjUNDSiRp7mxls2btjBpYhNLli1HYfObX9/FdZ/6CEpJ/MIwgRvgOf1Eo7JYLBFqQaW/jdH4hTS2HSWdznDtVZdy4nFH4XoeUgpuv+P3LH7pVSLRKN/85+9xxvvnEIsIPGeAHHkmjx/DBddejDYaSVg+lc3mOG72LFy3gPYdfCeLxCXnePQ6HlqGWkl1MoGlFG3rV/PY4/O49lOXj+garPEKaYKIwHcyxWCSfFvq6i9v+xXWQ488yo03XMdB0w4cVZwsix2kTjz2KKpjgkJ+iP7cME4mzeRJR3LqSXOor47S09tFNGrh5PMcOuNAJk1q5bobbibwcniOwhIeX/r7fwBfIyLh9SW2pXl5yXPMX7iImYcdhpvP4PkeFh7PP7+Y5vpqXNdHKoXv+TQ21tLQ2Izucxg~~PLACEHOLDER~~" /> -->
+      <div>
+        <div class="brand-title">Walbert</div>
+        <div class="brand-sub">Modelação e Ferramentaria</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="dashboard" data-title="Dashboard"><span class="nav-icon">📊</span>Dashboard</button>
+      <button class="nav-item" data-tab="ferramentas" data-title="Ferramentas"><span class="nav-icon">🛠</span>Ferramentas</button>
+      <button class="nav-item" data-tab="movimentacao" data-title="Entrada / Saída"><span class="nav-icon">🔄</span>Entrada/Saída</button>
+      <button class="nav-item" data-tab="relatorios" data-title="Relatórios"><span class="nav-icon">📋</span>Relatórios</button>
+      <button class="nav-item" data-tab="config" data-title="Configuração"><span class="nav-icon">⚙️</span>Configuração</button>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="cloud-status" id="cloudStatusBadge">🟡 Modo local</span>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="app-main">
+    <header class="topbar no-print">
+      <button class="hamburger" id="btnHamburger" title="Abrir menu">☰</button>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" id="btnExport">⬇ Exportar</button>
+        <button class="btn btn-secondary btn-sm" id="btnImport">⬆ Importar</button>
+        <input type="file" id="fileImport" accept=".json" style="display:none;">
+        <button class="btn btn-primary btn-sm" id="btnPrint">🖨 Imprimir</button>
+      </div>
+    </header>
+
+    <div class="content-scroll">
+
+      <div class="badge-env no-print" id="envBanner">
+        ⚠️ <strong>Modo local:</strong> os dados ficam salvos apenas no navegador deste aparelho. Para sincronizar celular e computador em tempo real, vá em <strong>⚙️ Configuração</strong> e ative o modo nuvem (gratuito). Enquanto isso, use <strong>Exportar/Importar</strong> para levar as informações entre aparelhos.
+      </div>
+
+      <!-- DASHBOARD -->
+      <section class="screen active print-target" id="screen-dashboard">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="card">
+          <h2>Distribuição das ferramentas por status</h2>
+          <div class="donut-wrap">
+            <svg viewBox="0 0 42 42" class="donut" id="statusDonut"></svg>
+            <div class="donut-legend" id="statusLegend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Ferramentas atualmente em uso</h2>
+          <div class="table-scroll">
+            <table id="tableEmUso">
+              <thead><tr>
+                <th>Código</th><th>Tipo</th><th>Com quem</th><th>Máquina/OP</th><th>Saída em</th><th>Tempo fora</th><th>Situação</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="emUsoEmpty" style="display:none;">Nenhuma ferramenta em uso no momento.</div>
+        </div>
+
+        <div class="card">
+          <h2>Ranking de uso (top 8)</h2>
+          <div class="bars-list" id="rankingBars"></div>
+          <div class="empty-state" id="rankingEmpty" style="display:none;">Sem movimentações registradas ainda.</div>
+        </div>
+      </section>
+
+      <!-- FERRAMENTAS -->
+      <section class="screen" id="screen-ferramentas">
+        <div class="card">
+          <h2>Cadastrar nova ferramenta</h2>
+          <form id="formFerramenta" novalidate>
+            <div class="form-grid">
+              <div>
+                <label for="f-codigo">Código / identificação *</label>
+                <input type="text" id="f-codigo" placeholder="Ex: FR-0012">
+                <div class="field-error">Informe o código da ferramenta.</div>
+              </div>
+              <div>
+                <label for="f-tipo">Tipo *</label>
+                <select id="f-tipo">
+                  <option value="">Selecione</option>
+                  <option value="Fresa de topo">Fresa de topo</option>
+                  <option value="Fresa de haste">Fresa de haste</option>
+                  <option value="Inserto">Inserto</option>
+                  <option value="Preset">Preset</option>
+                  <option value="Broca">Broca</option>
+                  <option value="Outro">Outro</option>
+                </select>
+                <div class="field-error">Selecione o tipo.</div>
+              </div>
+              <div>
+                <label for="f-diametro">Diâmetro (mm)</label>
+                <input type="number" id="f-diametro" placeholder="Ex: 10" step="0.01" min="0">
+              </div>
+              <div>
+                <label for="f-material">Material</label>
+                <input type="text" id="f-material" placeholder="Ex: Metal duro">
+              </div>
+              <div>
+                <label for="f-afiacoesMax">Vida útil — nº máx. de afiações *</label>
+                <input type="number" id="f-afiacoesMax" placeholder="Ex: 10" min="1">
+                <div class="field-error">Informe a vida útil em nº de afiações.</div>
+              </div>
+              <div>
+                <label for="f-afiacoesFeitas">Afiações já realizadas</label>
+                <input type="number" id="f-afiacoesFeitas" placeholder="0" min="0" value="0">
+              </div>
+              <div>
+                <label for="f-localizacao">Localização (armário/gaveta)</label>
+                <input type="text" id="f-localizacao" placeholder="Ex: Armário A3 - Gaveta 2">
+              </div>
+              <div>
+                <label for="f-obs">Observações</label>
+                <input type="text" id="f-obs" placeholder="Opcional">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">+ Cadastrar ferramenta</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h2 style="margin:0;">Ferramentas cadastradas</h2>
+            <div class="filters">
+              <input type="text" id="buscaFerramenta" class="search-input" placeholder="Buscar por código ou tipo...">
+              <select id="filtroStatus">
+                <option value="">Todos os status</option>
+                <option value="disponivel">Disponível</option>
+                <option value="em_uso">Em uso</option>
+                <option value="manutencao">Manutenção/Afiação</option>
+                <option value="descarte">Descarte</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table id="tableFerramentas">
+              <thead><tr>
+                <th>Código</th><th>Tipo</th><th>Diâmetro</th><th>Vida útil</th><th>Localização</th><th>Status</th><th>Ações</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="ferramentasEmpty" style="display:none;">Nenhuma ferramenta cadastrada ainda. Use o formulário acima.</div>
+        </div>
+      </section>
+
+      <!-- MOVIMENTACAO -->
+      <section class="screen" id="screen-movimentacao">
+        <div class="card">
+          <h2>Registrar saída (retirada de ferramenta)</h2>
+          <form id="formSaida" novalidate>
+            <div class="form-grid">
+              <div>
+                <label for="s-ferramenta">Ferramenta *</label>
+                <select id="s-ferramenta">
+                  <option value="">Selecione uma ferramenta disponível</option>
+                </select>
+                <div class="field-error">Selecione a ferramenta.</div>
+              </div>
+              <div>
+                <label for="s-responsavel">Retirado por *</label>
+                <input type="text" id="s-responsavel" placeholder="Nome do operador">
+                <div class="field-error">Informe quem está retirando.</div>
+              </div>
+              <div>
+                <label for="s-maquina">Máquina</label>
+                <input type="text" id="s-maquina" placeholder="Ex: CNC-03">
+              </div>
+              <div>
+                <label for="s-op">OP / Pedido</label>
+                <input type="text" id="s-op" placeholder="Ex: OP-4521">
+              </div>
+              <div>
+                <label for="s-previsao">Previsão de devolução (horas)</label>
+                <input type="number" id="s-previsao" placeholder="Ex: 8" min="1" value="8">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Registrar saída</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Registrar entrada (devolução)</h2>
+          <form id="formEntrada" novalidate>
+            <div class="form-grid">
+              <div>
+                <label for="e-ferramenta">Ferramenta em uso *</label>
+                <select id="e-ferramenta">
+                  <option value="">Selecione</option>
+                </select>
+                <div class="field-error">Selecione a ferramenta a devolver.</div>
+              </div>
+              <div>
+                <label for="e-condicao">Condição na devolução *</label>
+                <select id="e-condicao">
+                  <option value="">Selecione</option>
+                  <option value="ok">Boa — pronta para uso</option>
+                  <option value="afiar">Precisa afiar</option>
+                  <option value="avariada">Avariada / quebrada</option>
+                </select>
+                <div class="field-error">Selecione a condição.</div>
+              </div>
+              <div>
+                <label for="e-obs">Observações</label>
+                <input type="text" id="e-obs" placeholder="Opcional">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Registrar entrada</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Histórico de movimentações</h2>
+          <div class="table-scroll">
+            <table id="tableMovs">
+              <thead><tr>
+                <th>Data/Hora</th><th>Tipo</th><th>Ferramenta</th><th>Responsável</th><th>Máquina/OP</th><th>Detalhe</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="movsEmpty" style="display:none;">Nenhuma movimentação registrada ainda.</div>
+        </div>
+      </section>
+
+      <!-- RELATORIOS -->
+      <section class="screen" id="screen-relatorios">
+        <div class="card">
+          <h2>Resumo geral</h2>
+          <div class="kpi-grid" id="relKpiGrid"></div>
+        </div>
+        <div class="card">
+          <h2>Ferramentas com vida útil crítica (≥ 80% consumida)</h2>
+          <div class="table-scroll">
+            <table id="tableVidaCritica">
+              <thead><tr><th>Código</th><th>Tipo</th><th>Afiações</th><th>% consumido</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="vidaCriticaEmpty" style="display:none;">Nenhuma ferramenta em estado crítico. 👍</div>
+        </div>
+        <div class="card">
+          <h2>Consumo por máquina/OP (todas as retiradas)</h2>
+          <div class="bars-list" id="consumoBars"></div>
+          <div class="empty-state" id="consumoEmpty" style="display:none;">Sem dados suficientes ainda.</div>
+        </div>
+      </section>
+
+      <!-- CONFIGURACAO / NUVEM -->
+      <section class="screen" id="screen-config">
+        <div class="card">
+          <h2>Status atual: <span class="cloud-status on-light" id="cloudStatusBadge2">🟡 Modo local</span></h2>
+          <p style="color:var(--text-muted);font-size:14px;">
+            No <strong>modo local</strong>, cada aparelho (computador da ferramentaria, celular, notebook do escritório) guarda os dados só para si — é preciso exportar/importar manualmente para levar informação de um pra outro.
+            No <strong>modo nuvem</strong>, todos os aparelhos conectados com a mesma configuração enxergam e atualizam os mesmos dados, na hora — inclusive pelo navegador do celular, sem instalar nada.
+          </p>
+        </div>
+
+        <div class="card">
+          <h2>Como ativar o modo nuvem (gratuito, ~10 minutos, uma vez só)</h2>
+          <div class="steps-box">
+            <ol>
+              <li>Acesse <strong>console.firebase.google.com</strong> pelo navegador e entre com uma conta Google (pode ser a da empresa).</li>
+              <li>Clique em <strong>"Criar projeto"</strong>, dê um nome (ex: <em>ferramentaria-icono</em>) e siga as telas padrão. Pode desativar o Google Analytics.</li>
+              <li>No menu à esquerda, vá em <strong>Compilação → Firestore Database → Criar banco de dados</strong>. Escolha <strong>"Iniciar no modo de teste"</strong> e a região mais próxima (ex: southamerica-east1).</li>
+              <li>Clique no ícone de engrenagem (⚙️) → <strong>Configurações do projeto</strong> → aba "Geral" → role até "Seus apps" → clique no ícone <strong>&lt;/&gt; (Web)</strong> → dê um apelido (ex: app-ferramentaria) → "Registrar app".</li>
+              <li>Vai aparecer um bloco de código com <code>firebaseConfig = { ... }</code>. Copie <strong>só o conteúdo entre as chaves</strong> (sem elas) e cole na caixa abaixo.</li>
+              <li>Clique em <strong>"Conectar à nuvem"</strong>. Depois, repita o passo de colar essa MESMA configuração no celular e em qualquer outro aparelho — todos vão passar a ver os mesmos dados, atualizando na hora.</li>
+              <li><strong>Importante (segurança):</strong> o "modo de teste" do Firestore expira em 30 dias e passa a bloquear tudo. Vá em Firestore → aba "Regras" e cole a regra abaixo antes disso (ou já de início) para o app continuar funcionando. Isso deixa o banco aberto para quem tiver o link do app — por ser uso interno, é aceitável, mas não divulgue o link publicamente.</li>
+            </ol>
+            <div class="code-block">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</div>
+          </div>
+
+          <form id="formCloudConfig" novalidate>
+            <label for="cloudConfigInput">Cole aqui o conteúdo do firebaseConfig (entre as chaves)</label>
+            <textarea id="cloudConfigInput" class="config-textarea" placeholder='apiKey: "AIza...",
+authDomain: "seu-projeto.firebaseapp.com",
+projectId: "seu-projeto",
+storageBucket: "seu-projeto.appspot.com",
+messagingSenderId: "...",
+appId: "..."'></textarea>
+            <div class="field-error" id="cloudConfigError">Cole uma configuração válida (o bloco copiado do Firebase).</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+              <button type="submit" class="btn btn-primary">☁️ Conectar à nuvem</button>
+              <button type="button" class="btn btn-secondary" id="btnMigrar">⬆ Enviar dados locais para a nuvem</button>
+              <button type="button" class="btn btn-danger" id="btnDesconectar">Voltar ao modo local</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Usar no celular</h2>
+          <p style="font-size:14px;color:var(--text-muted);line-height:1.6;">
+            Depois de publicar o app (veja instruções após gerar o arquivo) e, se quiser, ativar o modo nuvem acima: abra o link do app no navegador do celular, toque no menu (⋮ no Android, compartilhar no iPhone) e escolha <strong>"Adicionar à tela inicial"</strong>. Vai aparecer um ícone como se fosse um aplicativo instalado — sem precisar de loja de aplicativos.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editModalOverlay">
+  <div class="modal">
+    <h2>Editar ferramenta</h2>
+    <form id="formEditFerramenta" novalidate>
+      <input type="hidden" id="edit-id">
+      <div class="form-grid">
+        <div>
+          <label for="edit-codigo">Código *</label>
+          <input type="text" id="edit-codigo">
+          <div class="field-error">Informe o código.</div>
+        </div>
+        <div>
+          <label for="edit-tipo">Tipo *</label>
+          <select id="edit-tipo">
+            <option value="Fresa de topo">Fresa de topo</option>
+            <option value="Fresa de haste">Fresa de haste</option>
+            <option value="Inserto">Inserto</option>
+            <option value="Preset">Preset</option>
+            <option value="Broca">Broca</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-diametro">Diâmetro (mm)</label>
+          <input type="number" id="edit-diametro" step="0.01" min="0">
+        </div>
+        <div>
+          <label for="edit-afiacoesMax">Vida útil (nº máx. afiações) *</label>
+          <input type="number" id="edit-afiacoesMax" min="1">
+          <div class="field-error">Informe a vida útil.</div>
+        </div>
+        <div>
+          <label for="edit-afiacoesFeitas">Afiações já realizadas</label>
+          <input type="number" id="edit-afiacoesFeitas" min="0">
+        </div>
+        <div>
+          <label for="edit-localizacao">Localização</label>
+          <input type="text" id="edit-localizacao">
+        </div>
+        <div>
+          <label for="edit-status">Status</label>
+          <select id="edit-status">
+            <option value="disponivel">Disponível</option>
+            <option value="em_uso">Em uso</option>
+            <option value="manutencao">Manutenção/Afiação</option>
+            <option value="descarte">Descarte</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-obs">Observações</label>
+          <input type="text" id="edit-obs">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btnCancelEdit">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="btnDeleteFerramenta">Excluir</button>
+        <button type="submit" class="btn btn-primary">Salvar alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "ferramentaria_data_v1";
+  var CLOUD_CONFIG_KEY = "ferramentaria_cloud_config_v1";
+  var state = { tools: [], movements: [] };
+
+  // ---------- MODO NUVEM (Firebase Firestore) ----------
+  var cloudEnabled = false;
+  var db = null;
+  var fb = null; // referência ao módulo do Firestore, carregado sob demanda
+  var unsubTools = null;
+  var unsubMovs = null;
+
+  function updateCloudStatusUI(connected, errMsg){
+    var label = connected ? "🟢 Nuvem conectada" : (errMsg ? "🔴 Erro na conexão" : "🟡 Modo local");
+    var cls = connected ? "connected" : (errMsg ? "error" : "");
+    ["cloudStatusBadge","cloudStatusBadge2"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el){
+        el.textContent = label;
+        var base = id === "cloudStatusBadge2" ? "cloud-status on-light" : "cloud-status";
+        el.className = (base + " " + cls).trim();
+      }
+    });
+    var banner = document.getElementById("envBanner");
+    if(banner){
+      if(connected){
+        banner.innerHTML = '✅ <strong>Modo nuvem ativo:</strong> este aparelho está sincronizado — qualquer celular ou computador com a mesma configuração vê os mesmos dados em tempo real.';
+      } else {
+        banner.innerHTML = '⚠️ <strong>Modo local:</strong> os dados ficam salvos apenas no navegador deste aparelho. Para sincronizar celular e computador em tempo real, vá em <strong>⚙️ Configuração</strong> e ative o modo nuvem (gratuito). Enquanto isso, use <strong>Exportar/Importar</strong> para levar as informações entre aparelhos.';
+      }
+    }
+  }
+
+  function parseCloudConfigText(text){
+    var trimmed = text.trim();
+    if(!trimmed) throw new Error("vazio");
+    // aceita tanto um objeto solto (apiKey: "...", ...) quanto já entre chaves { ... }
+    if(trimmed.charAt(0) !== "{") trimmed = "{" + trimmed + "}";
+    var obj = new Function("return (" + trimmed + ");")();
+    if(!obj || !obj.apiKey || !obj.projectId) throw new Error("configuração incompleta");
+    return obj;
+  }
+
+  async function connectCloud(configObj){
+    try{
+      var appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      fb = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      var app = appMod.initializeApp(configObj);
+      db = fb.getFirestore(app);
+
+      if(unsubTools) unsubTools();
+      if(unsubMovs) unsubMovs();
+
+      unsubTools = fb.onSnapshot(fb.collection(db, "tools"), function(snap){
+        state.tools = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); });
+        renderAll();
+      }, function(err){ handleCloudError(err); });
+
+      unsubMovs = fb.onSnapshot(fb.collection(db, "movements"), function(snap){
+        state.movements = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); });
+        renderAll();
+      }, 
